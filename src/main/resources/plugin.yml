@@ -22,3 +22,5 @@ permissions:
     default: op
   nerithmccombat.reload:
     default: op
+  nerithmccombat.bypass:
+    default: op
