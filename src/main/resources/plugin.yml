@@ -16,6 +16,10 @@ commands:
     usage: /nerithcombat reload
     aliases: [ncreload]
     permission: nerithmccombat.reload
+  secondgo:
+    description: Set the /spawn teleport delay in seconds
+    usage: /secondgo <seconds>
+    permission: nerithmccombat.secondgo
 
 permissions:
   nerithmccombat.setspawn:
@@ -23,4 +27,6 @@ permissions:
   nerithmccombat.reload:
     default: op
   nerithmccombat.bypass:
+    default: op
+  nerithmccombat.secondgo:
     default: op
