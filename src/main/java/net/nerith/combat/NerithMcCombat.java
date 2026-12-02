@@ -20,6 +20,7 @@ public class NerithMcCombat extends JavaPlugin {
 
     private CombatManager combatManager;
     private Location spawn;
+    private int spawnDelay = 5;
 
     // /spawn teleports in progress
     private final Map<UUID, BukkitTask> teleporting = new HashMap<>();
@@ -51,6 +52,7 @@ public class NerithMcCombat extends JavaPlugin {
     // ---------------- Spawn ----------------
 
     private void loadSpawn() {
+        spawnDelay = Math.max(1, getConfig().getInt("spawn-delay", 5));
         spawn = null;
         if (!getConfig().contains("spawn.world")) return;
         World w = Bukkit.getWorld(getConfig().getString("spawn.world", ""));
@@ -103,6 +105,33 @@ public class NerithMcCombat extends JavaPlugin {
             return true;
         }
 
+        if (cmd.getName().equalsIgnoreCase("secondgo")) {
+            if (!sender.hasPermission("nerithmccombat.secondgo")) {
+                sender.sendMessage(color("&cNo permission."));
+                return true;
+            }
+            if (args.length != 1) {
+                sender.sendMessage(color("&cUsage: /secondgo <seconds>"));
+                return true;
+            }
+            int value;
+            try {
+                value = Integer.parseInt(args[0]);
+            } catch (NumberFormatException ex) {
+                sender.sendMessage(color("&cEnter a valid number."));
+                return true;
+            }
+            if (value < 1 || value > 60) {
+                sender.sendMessage(color("&cNumber must be between 1 and 60."));
+                return true;
+            }
+            spawnDelay = value;
+            getConfig().set("spawn-delay", value);
+            saveConfig();
+            sender.sendMessage(color("&aTeleport delay set to " + value + " seconds."));
+            return true;
+        }
+
         if (!(sender instanceof Player player)) {
             sender.sendMessage("Players only.");
             return true;
@@ -136,7 +165,7 @@ public class NerithMcCombat extends JavaPlugin {
         teleportStart.put(id, player.getLocation().clone());
 
         BukkitTask task = new BukkitRunnable() {
-            int seconds = 5;
+            int seconds = spawnDelay;
 
             @Override
             public void run() {
@@ -144,14 +173,13 @@ public class NerithMcCombat extends JavaPlugin {
                     cancelTeleport(id, false);
                     return;
                 }
-                if (seconds <= 0) {
+                player.sendActionBar(color("&aTeleport in &f" + seconds + " &7don't move"));
+                if (seconds <= 1) {
                     Location target = getSpawn();
                     cancelTeleport(id, false);
-                    player.sendActionBar(Component.empty());
                     if (target != null) player.teleportAsync(target);
                     return;
                 }
-                player.sendActionBar(color("&aTeleport in &f" + seconds + " &7don't move"));
                 seconds--;
             }
         }.runTaskTimer(this, 0L, 20L);
