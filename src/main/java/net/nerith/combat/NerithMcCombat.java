@@ -147,6 +147,7 @@ public class NerithMcCombat extends JavaPlugin {
                 if (seconds <= 0) {
                     Location target = getSpawn();
                     cancelTeleport(id, false);
+                    player.sendActionBar(Component.empty());
                     if (target != null) player.teleportAsync(target);
                     return;
                 }
