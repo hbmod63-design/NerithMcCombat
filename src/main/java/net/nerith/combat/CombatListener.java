@@ -1,5 +1,6 @@
 package net.nerith.combat;
 
+import io.papermc.paper.event.player.AsyncChatEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -15,10 +16,19 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 public class CombatListener implements Listener {
+
+    // الكولداون الفعلي (2 ثانية) والرقم الظاهر في الرسالة (3 ثواني)
+    private static final long CHAT_COOLDOWN_MS = 2000L;
+    private static final int CHAT_COOLDOWN_SHOWN = 3;
 
     private final NerithMcCombat plugin;
     private final CombatManager combat;
+    private final Map<UUID, Long> lastChat = new ConcurrentHashMap<>();
 
     public CombatListener(NerithMcCombat plugin, CombatManager combat) {
         this.plugin = plugin;
@@ -45,6 +55,7 @@ public class CombatListener implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         Player p = e.getPlayer();
         plugin.cancelTeleport(p.getUniqueId(), false);
+        lastChat.remove(p.getUniqueId());
 
         boolean inCombat = combat.isInCombat(p.getUniqueId());
         boolean inVoid = Bukkit.getPluginManager().isPluginEnabled("WorldGuard")
@@ -112,5 +123,24 @@ public class CombatListener implements Listener {
 
         e.setCancelled(true);
         p.sendMessage(NerithMcCombat.color("&cYou can't use commands while in combat"));
+    }
+
+    // ---------------- Chat Cooldown ----------------
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onChat(AsyncChatEvent e) {
+        Player p = e.getPlayer();
+        if (p.isOp()) return; // الكولداون لا يشتغل على الأوبي
+
+        long now = System.currentTimeMillis();
+        Long last = lastChat.get(p.getUniqueId());
+
+        if (last != null && now - last < CHAT_COOLDOWN_MS) {
+            e.setCancelled(true);
+            p.sendMessage(NerithMcCombat.color(
+                    "&cYou must wait " + CHAT_COOLDOWN_SHOWN + " seconds before sending another message"));
+            return;
+        }
+        lastChat.put(p.getUniqueId(), now);
     }
 }
